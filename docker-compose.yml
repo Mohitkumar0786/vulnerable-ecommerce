@@ -1,0 +1,14 @@
+services:
+  vuln-shop:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vuln-shop:latest
+    container_name: vuln-shop
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    # NOTE: intentionally no read-only fs / no dropped capabilities / no
+    # resource limits - this is a target application, not a hardened one.
+    restart: unless-stopped

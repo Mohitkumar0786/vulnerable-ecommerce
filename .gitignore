@@ -1,0 +1,4 @@
+node_modules/
+api/db/shop.db
+*.log
+.DS_Store

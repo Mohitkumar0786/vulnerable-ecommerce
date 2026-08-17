@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: VulnShop - Vulnerable API (vapi)
+  description: >
+    Dedicated authenticated API surface for API-focused DAST scanning.
+    Every endpoint requires a Bearer JWT obtained from POST /api/auth/login.
+    Import this file into Checkmarx as the API definition for an API-Scan /
+    DAST scan profile targeted at base path /api/vapi.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+security:
+  - bearerAuth: []
+paths:
+  /api/auth/login:
+    post:
+      summary: Obtain a JWT (vulnerable to SQL injection + returns full user record)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: OK }
+  /api/vapi/users/{id}/profile:
+    get:
+      summary: Get any user's full profile by ID (BOLA + excessive data exposure)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: OK }
+  /api/vapi/wallet/{userId}:
+    get:
+      summary: Get any user's wallet balance (BOLA)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /api/vapi/wallet/{userId}/topup:
+    post:
+      summary: Top up any user's wallet with an unvalidated amount (BOLA + business logic)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount: { type: number }
+      responses:
+        "200": { description: OK }
+  /api/vapi/coupons:
+    get:
+      summary: List all coupons including internal-only codes (excessive data exposure)
+      responses:
+        "200": { description: OK }
+  /api/vapi/admin/stats:
+    get:
+      summary: "Admin-only path reachable by any authenticated user (BFLA) + leaks process env"
+      responses:
+        "200": { description: OK }
+  /api/vapi/support/ticket:
+    post:
+      summary: Create a support ticket (log injection sink)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject: { type: string }
+                message: { type: string }
+      responses:
+        "201": { description: Created }
+  /api/vapi/support/tickets:
+    get:
+      summary: List ALL users' support tickets (BOLA)
+      responses:
+        "200": { description: OK }
+  /api/vapi/search:
+    get:
+      summary: Search products (SQL injection)
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /api/v1/users:
+    get:
+      summary: Shadow/legacy API - dumps all users with NO authentication (improper assets management)
+      security: []
+      responses:
+        "200": { description: OK }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
